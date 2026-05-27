@@ -25,6 +25,10 @@ export default function AppLayout() {
         }}
       />
       <Stack.Screen name="chat/[roomId]" options={{ title: "Chat" }} />
+      <Stack.Screen name="general-chat" options={{ headerShown: false }} />
+      <Stack.Screen name="create-product" options={{ title: "Crear Producto" }} />
+      <Stack.Screen name="product/[id]" options={{ title: "Detalle del Producto" }} />
+      <Stack.Screen name="sellers" options={{ title: "Vendedores" }} />
     </Stack>
   );
 }

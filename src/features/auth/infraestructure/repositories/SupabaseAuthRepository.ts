@@ -1,5 +1,5 @@
 import { supabase } from "../../../../shared/infrastructure/supabase/client"
-import { User } from "../../domain/entities/User"
+import { User, UserRole } from "../../domain/entities/User"
 import { IAuthRepository } from "../../domain/repositories/IAuthRepository";
 
 export class SupabaseAuthRepository implements IAuthRepository {
@@ -12,7 +12,7 @@ export class SupabaseAuthRepository implements IAuthRepository {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("username, avatar_url")
+      .select("username, avatar_url, role")
       .eq("id", data.user.id)
       .single();
 
@@ -21,28 +21,29 @@ export class SupabaseAuthRepository implements IAuthRepository {
       email: data.user.email!,
       username: profile?.username ?? "",
       avatarUrl: profile?.avatar_url ?? undefined,
+      role: profile?.role ?? "cliente",
     };
   }
 
-async register(email: string, password: string, username: string): Promise<User> {
+async register(email: string, password: string, username: string, role: UserRole): Promise<User> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { username }, // el trigger lo usa
+      data: { username, role },
     },
   });
 
   if (error) throw error;
 
-  // data.user puede venir en data.session?.user si email confirm está ON
   const user = data.user ?? data.session?.user;
   if (!user) throw new Error("Revisa tu correo para confirmar tu cuenta");
 
   return { 
     id: user.id, 
     email: user.email!, 
-    username 
+    username,
+    role,
   };
 }
 
@@ -57,13 +58,15 @@ async register(email: string, password: string, username: string): Promise<User>
     if (!user) return null;
     const { data: profile } = await supabase
       .from("profiles")
-      .select("username, avatar_url")
+      .select("username, avatar_url, role")
       .eq("id", user.id)
       .single();
     return {
       id: user.id,
       email: user.email!,
       username: profile?.username ?? "",
+      avatarUrl: profile?.avatar_url ?? undefined,
+      role: profile?.role ?? "cliente",
     };
   }
 }

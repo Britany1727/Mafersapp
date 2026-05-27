@@ -11,7 +11,6 @@ export function useRooms() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
 
-  // useQuery obtiene la lista de salas y la cachea bajo la clave ['rooms']
   const {
     data: rooms = [],
     isLoading,
@@ -19,14 +18,13 @@ export function useRooms() {
   } = useQuery({
     queryKey: ["rooms"],
     queryFn: () => chatRepo.getRooms(),
-    enabled: !!user, // Solo fetchar si hay usuario autenticado
+    enabled: !!user,
   });
 
-  // useMutation para crear una sala nueva
   const createMutation = useMutation({
-    mutationFn: (name: string) => createRoomUseCase.execute(name, user!.id),
+    mutationFn: ({ productId, sellerId, clientId }: { productId: string; sellerId: string; clientId: string }) =>
+      createRoomUseCase.execute(productId, sellerId, clientId),
     onSuccess: (newRoom) => {
-      // Actualizar el cache 
       queryClient.setQueryData(["rooms"], (old: Room[]) => [
         newRoom,
         ...(old ?? []),

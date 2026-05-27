@@ -13,7 +13,6 @@
     "lib": [
       "ESNext"
     ],
-    "ignoreDeprecations": "6.0",
     "paths": {
       "@features/*": [
         "./src/features/*"

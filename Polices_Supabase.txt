@@ -1,0 +1,157 @@
+-- Perfil público del usuario (extiende auth.users)
+CREATE TABLE public.profiles (
+    id          UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    username    TEXT UNIQUE NOT NULL,
+    avatar_url  TEXT,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Salas de chat
+CREATE TABLE public.rooms (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name        TEXT NOT NULL,
+    created_by  UUID REFERENCES public.profiles(id),
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Mensajes
+CREATE TABLE public.messages (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    room_id     UUID NOT NULL REFERENCES public.rooms(id) ON DELETE CASCADE,
+    user_id     UUID NOT NULL REFERENCES public.profiles(id),
+    content     TEXT NOT NULL,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Índice compuesto para paginación eficiente por sala
+CREATE INDEX idx_messages_room_created
+ON public.messages(room_id, created_at);
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rooms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+-- Cualquier usuario autenticado puede leer perfiles
+CREATE POLICY "profiles_select" ON public.profiles
+    FOR SELECT USING (auth.role() = 'authenticated');
+
+-- Solo el dueño puede actualizar su propio perfil
+-- auth.uid() devuelve el UUID del JWT del usuario actual
+CREATE POLICY "profiles_update" ON public.profiles
+    FOR UPDATE USING (auth.uid() = id);
+
+-- Autenticados pueden leer y crear salas
+CREATE POLICY "rooms_select" ON public.rooms
+    FOR SELECT USING (auth.role() = 'authenticated');
+
+CREATE POLICY "rooms_insert" ON public.rooms
+    FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+-- Autenticados pueden leer mensajes
+CREATE POLICY "messages_select" ON public.messages
+    FOR SELECT USING (auth.role() = 'authenticated');
+
+-- Solo se puede insertar mensajes donde user_id es el propio ID del usuario
+-- Esto previene hacerse pasar por otro usuario
+CREATE POLICY "messages_insert" ON public.messages
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+-- Agregar messages a la publicación de Realtime de Supabase
+ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
+
+-- Función que crea el perfil automáticamente
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger AS $$
+BEGIN
+  INSERT INTO public.profiles (id, username, avatar_url)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'username', split_part(NEW.email, '@', 1)),
+    NULL
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger que se dispara al crear un usuario
+CREATE OR REPLACE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+INSERT INTO public.profiles (id, username, avatar_url)
+SELECT 
+  id,
+  COALESCE(raw_user_meta_data->>'username', split_part(email, '@', 1)),
+  NULL
+FROM auth.users
+WHERE id NOT IN (SELECT id FROM public.profiles);
+
+-- Columna en la tabla messages
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+-- Bucket público para las imágenes
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('chat-images', 'chat-images', true)
+ON CONFLICT (id) DO NOTHING;
+
+-- Policy: solo usuarios autenticados pueden subir
+CREATE POLICY "Autenticados pueden subir"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (bucket_id = 'chat-images');
+
+-- Policy: cualquiera puede leer (para ver las imágenes en el chat)
+CREATE POLICY "Lectura pública"
+ON storage.objects FOR SELECT
+TO public
+USING (bucket_id = 'chat-images');
+
+-- 1. Agregar columna 'role' a la tabla profiles existente
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'cliente' CHECK (role IN ('vendedor', 'cliente'));
+
+-- 2. Tabla de productos
+CREATE TABLE IF NOT EXISTS products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  description TEXT,
+  price DECIMAL(10,2) NOT NULL,
+  image_url TEXT,
+  seller_id UUID REFERENCES profiles(id),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 3. Tabla rooms ahora referencia un producto
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS product_id UUID REFERENCES products(id);
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS seller_id UUID REFERENCES profiles(id);
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES profiles(id);
+
+-- 4. RLS productos
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Productos visibles para todos" ON products FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Vendedor gestiona sus productos" ON products FOR ALL TO authenticated USING (auth.uid() = seller_id);
+
+-- 5. Datos de ejemplo (productos)
+INSERT INTO products (name, description, price, seller_id)
+SELECT
+  'iPhone 15 Pro',
+  'Pantalla Super Retina XDR 6.1", chip A17 Pro, cámara 48MP',
+  999.99,
+  id
+FROM profiles WHERE role = 'vendedor' LIMIT 1;
+
+INSERT INTO products (name, description, price, seller_id)
+SELECT
+  'MacBook Air M3',
+  'Procesador M3, 8GB RAM, 256GB SSD, pantalla Liquid Retina 13"',
+  1299.99,
+  id
+FROM profiles WHERE role = 'vendedor' LIMIT 1;
+
+INSERT INTO products (name, description, price, seller_id)
+SELECT
+  'AirPods Pro 2',
+  'Cancelación activa de ruido, audio espacial, estuche MagSafe',
+  249.99,
+  id
+FROM profiles WHERE role = 'vendedor' LIMIT 1;
+

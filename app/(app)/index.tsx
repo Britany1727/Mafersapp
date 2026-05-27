@@ -1,176 +1,125 @@
-import { Room } from "@features/chat/domain/entities/Message";
-import { useRooms } from "@features/chat/presentation/hooks/useRoom";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useAuth } from '@features/auth/presentation/hooks/useAuth';
+import { useProducts } from '@features/products/presentation/hooks/useProducts';
+import { Product } from '@features/products/domain/entities/Product';
+import { useRouter } from 'expo-router';
 import {
-  ActivityIndicator,
-  FlatList,
-  Modal,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+  View, Text, Image, FlatList, TouchableOpacity,
+  StyleSheet, ActivityIndicator,
+} from 'react-native';
 
-export default function RoomsScreen() {
-  const { rooms, isLoading, createRoom, isCreating, createError } = useRooms();
+export default function HomeScreen() {
+  const { user, logout } = useAuth();
+  const { products, isLoading } = useProducts();
   const router = useRouter();
-  const [modalVisible, setModalVisible] = useState(false);
-  const [roomName, setRoomName] = useState("");
 
-  const handleCreate = () => {
-    if (!roomName.trim() || isCreating) return;
-    createRoom(roomName.trim(), {
-      onSuccess: () => {
-        setRoomName("");
-        setModalVisible(false);
+  const handleProductPress = (product: Product) => {
+    router.push({
+      pathname: '/(app)/product/[id]',
+      params: {
+        id: product.id, name: product.name,
+        description: product.description, price: String(product.price),
+        imageUrl: product.imageUrl ?? '', sellerId: product.sellerId,
+        sellerName: product.sellerName ?? '',
       },
     });
   };
 
-  const renderRoom = ({ item }: { item: Room }) => (
-    <TouchableOpacity
-      style={styles.roomItem}
-      onPress={() => router.push(`/chat/${item.id}`)}
-    >
-      <Text style={styles.roomName}># {item.name}</Text>
-      <Text style={styles.roomDate}>{item.createdAt.toLocaleDateString()}</Text>
+  const renderProduct = ({ item }: { item: Product }) => (
+    <TouchableOpacity style={styles.card} onPress={() => handleProductPress(item)}>
+      {item.imageUrl
+        ? <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+        : <View style={styles.cardImagePlaceholder}><Text style={styles.cardEmoji}>📦</Text></View>}
+      <View style={styles.cardBody}>
+        <Text style={styles.cardName}>{item.name}</Text>
+        <Text style={styles.cardDesc} numberOfLines={2}>{item.description}</Text>
+        <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+      </View>
     </TouchableOpacity>
   );
 
-  if (isLoading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#007AFF" />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
-      <FlatList
-        data={rooms}
-        keyExtractor={(r) => r.id}
-        renderItem={renderRoom}
-        contentContainerStyle={rooms.length === 0 ? { flex: 1 } : undefined}
-        ListEmptyComponent={
-          <View style={styles.centered}>
-            <Text style={styles.empty}>No hay salas aún. ¡Crea una!</Text>
-          </View>
-        }
-      />
-
-      <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)}>
-        <Text style={styles.fabText}>+</Text>
-      </TouchableOpacity>
-
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.overlay}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            onPress={() => setModalVisible(false)}
-          />
-          <View style={styles.dialog}>
-            <Text style={styles.dialogTitle}>Nueva sala</Text>
-            {createError && <Text style={styles.dialogError}>{createError}</Text>}
-            <TextInput
-              style={styles.dialogInput}
-              placeholder="Nombre de la sala"
-              value={roomName}
-              onChangeText={setRoomName}
-              autoFocus
-              maxLength={50}
-            />
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setModalVisible(false)}
-              >
-                <Text style={styles.cancelText}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.createBtn, isCreating && { opacity: 0.6 }]}
-                onPress={handleCreate}
-                disabled={isCreating}
-              >
-                {isCreating ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.createText}>Crear</Text>
-                )}
-              </TouchableOpacity>
-            </View>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>Hola, {user?.username} 👋</Text>
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleBadgeText}>
+              {user?.role === 'vendedor' ? '🏪 Vendedor' : '🛍️ Cliente'}
+            </Text>
           </View>
         </View>
-      </Modal>
+        <TouchableOpacity onPress={logout} style={styles.logoutBtn}>
+          <Text style={styles.logoutText}>Salir</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.sectionTitle}>
+        {user?.role === 'vendedor' ? 'Mis productos' : 'Productos disponibles'}
+      </Text>
+
+      {user?.role === 'vendedor' && (
+        <TouchableOpacity
+          style={styles.createBtn}
+          onPress={() => router.push({ pathname: '/(app)/create-product' })}
+        >
+          <Text style={styles.createBtnText}>+ Nuevo producto</Text>
+        </TouchableOpacity>
+      )}
+
+      {isLoading
+        ? <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 40 }} />
+        : (
+          <FlatList
+            data={user?.role === 'vendedor'
+              ? products.filter(p => p.sellerId === user.id)
+              : products
+            }
+            keyExtractor={(p) => p.id}
+            renderItem={renderProduct}
+            contentContainerStyle={{ padding: 16, gap: 14 }}
+            ListEmptyComponent={
+              <Text style={styles.empty}>
+                {user?.role === 'vendedor'
+                  ? 'No tienes productos aún'
+                  : 'No hay productos disponibles'}
+              </Text>
+            }
+          />
+        )
+      }
+
+      <TouchableOpacity
+        style={styles.fab}
+        activeOpacity={0.8}
+        onPress={() => router.push({ pathname: '/(app)/general-chat' })}
+      >
+        <Text style={styles.fabIcon}>💬</Text>
+      </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f5f5f5" },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  empty: { color: "#999", fontSize: 16 },
-  roomItem: {
-    backgroundColor: "#fff",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderColor: "#e0e0e0",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  roomName: { fontSize: 16, fontWeight: "600" },
-  roomDate: { fontSize: 12, color: "#999" },
-  fab: {
-    position: "absolute",
-    right: 20,
-    bottom: 28,
-    backgroundColor: "#007AFF",
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-  },
-  fabText: { color: "#fff", fontSize: 28, lineHeight: 32 },
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",
-    padding: 24,
-  },
-  dialog: { backgroundColor: "#fff", borderRadius: 12, padding: 20 },
-  dialogTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
-  dialogError: { color: "red", fontSize: 13, marginBottom: 8 },
-  dialogInput: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 16,
-  },
-  dialogActions: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
-  cancelBtn: { padding: 10 },
-  cancelText: { color: "#666", fontSize: 15 },
-  createBtn: {
-    backgroundColor: "#007AFF",
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  createText: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  container:           { flex: 1, backgroundColor: '#f7f7f7' },
+  header:              { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingTop: 60, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
+  greeting:            { fontSize: 18, fontWeight: '700', color: '#111' },
+  roleBadge:           { marginTop: 4, backgroundColor: '#EBF4FF', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
+  roleBadgeText:       { fontSize: 12, color: '#007AFF', fontWeight: '600' },
+  logoutBtn:           { backgroundColor: '#FF3B30', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
+  logoutText:          { color: '#fff', fontWeight: '600', fontSize: 13 },
+  sectionTitle:        { fontSize: 16, fontWeight: '600', color: '#555', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  card:                { backgroundColor: '#fff', borderRadius: 16, flexDirection: 'row', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
+  cardImage:           { width: 90, height: 90, resizeMode: 'cover' },
+  cardImagePlaceholder:{ width: 90, height: 90, backgroundColor: '#EBF4FF', justifyContent: 'center', alignItems: 'center' },
+  cardEmoji:           { fontSize: 32 },
+  cardBody:            { flex: 1, padding: 14 },
+  cardName:            { fontSize: 16, fontWeight: '700', color: '#111', marginBottom: 4 },
+  cardDesc:            { fontSize: 13, color: '#888', marginBottom: 8 },
+  cardPrice:           { fontSize: 18, fontWeight: '800', color: '#007AFF', marginBottom: 6 },
+  empty:               { textAlign: 'center', color: '#aaa', marginTop: 60, fontSize: 15 },
+  createBtn:           { backgroundColor: '#34C759', marginHorizontal: 16, marginTop: 12, borderRadius: 12, padding: 14, alignItems: 'center' },
+  createBtnText:       { color: '#fff', fontWeight: '700', fontSize: 15 },
+  fab:                 { position: 'absolute', bottom: 24, right: 24, backgroundColor: '#007AFF', width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center', elevation: 6, shadowColor: '#007AFF', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
+  fabIcon:             { fontSize: 24 },
 });
-
-

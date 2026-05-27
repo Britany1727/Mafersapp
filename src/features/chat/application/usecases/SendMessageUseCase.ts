@@ -2,7 +2,7 @@ import { ChatError } from "../../../../shared/domain/errors/AppError";
 import { Message } from "@features/chat/domain/entities/Message";
 import { IChatRepository } from "@features/chat/domain/repositories/IChatRepository";
 
-export class SendMessageUseCAse {
+export class SendMessageUseCase {
   constructor(private readonly chatRepo: IChatRepository) {}
 
   async execute(
