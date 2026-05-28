@@ -25,12 +25,12 @@ export class SupabaseChatRepository implements IChatRepository {
   }
 
   async createRoom(productId: string, sellerId: string, clientId: string): Promise<Room> {
-    const { data, error } = await supabase
-      .from('rooms')
-      .insert({ product_id: productId, seller_id: sellerId, client_id: clientId })
-      .select('*, products(name)')
-      .single();
-    if (error) throw error;
+    const data = await this.rpcCreateRoom({
+      p_name: null,
+      p_product_id: productId,
+      p_seller_id: sellerId,
+      p_client_id: clientId,
+    });
     return this.mapRoom(data);
   }
 
@@ -44,12 +44,12 @@ export class SupabaseChatRepository implements IChatRepository {
       .maybeSingle();
     if (existing) return this.mapRoom(existing);
 
-    const { data, error } = await supabase
-      .from('rooms')
-      .insert({ name: 'Soporte General', product_id: null, seller_id: userId, client_id: userId })
-      .select('*, products(name)')
-      .single();
-    if (error) throw error;
+    const data = await this.rpcCreateRoom({
+      p_name: 'Soporte General',
+      p_product_id: null,
+      p_seller_id: userId,
+      p_client_id: userId,
+    });
     return this.mapRoom(data);
   }
 
@@ -63,12 +63,12 @@ export class SupabaseChatRepository implements IChatRepository {
       .maybeSingle();
     if (existing) return this.mapRoom(existing);
 
-    const { data, error } = await supabase
-      .from('rooms')
-      .insert({ name: 'Chat del Vendedor', product_id: null, seller_id: sellerId, client_id: sellerId })
-      .select('*, products(name)')
-      .single();
-    if (error) throw error;
+    const data = await this.rpcCreateRoom({
+      p_name: 'Chat del Vendedor',
+      p_product_id: null,
+      p_seller_id: sellerId,
+      p_client_id: sellerId,
+    });
     return this.mapRoom(data);
   }
 
@@ -163,8 +163,20 @@ export class SupabaseChatRepository implements IChatRepository {
     productName: raw.products?.name,
     sellerId:    raw.seller_id,
     clientId:    raw.client_id,
+    clientUsername: raw.client?.username,
     createdAt:   new Date(raw.created_at),
   });
+
+  private async rpcCreateRoom(params: {
+    p_name: string | null;
+    p_product_id: string | null;
+    p_seller_id: string;
+    p_client_id: string;
+  }): Promise<any> {
+    const { data, error } = await supabase.rpc('create_room', params);
+    if (error) throw error;
+    return data;
+  }
 
   private mapMessage = (raw: any): Message => ({
     id:             raw.id,

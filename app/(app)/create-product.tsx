@@ -10,6 +10,20 @@ import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, Alert, ActivityIndicator, ScrollView, Image,
 } from 'react-native';
+import LottieView from 'lottie-react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+
+const C = {
+  primary: '#b3006a',
+  onPrimary: '#ffffff',
+  primaryFixed: '#ffd9e4',
+  background: '#f9f9ff',
+  surface: '#ffffff',
+  onSurface: '#151c27',
+  onSurfaceVariant: '#5b3f49',
+  outlineVariant: '#e3bdc8',
+  outline: '#e3bdc8',
+};
 
 const productRepo = new SupabaseProductRepository();
 const createProduct = new CreateProductUseCase(productRepo);
@@ -109,57 +123,115 @@ export default function CreateProductScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Nuevo producto</Text>
+      <Animated.View entering={FadeInDown.duration(400).springify()}>
+        <Text style={styles.title}>Nuevo producto</Text>
+      </Animated.View>
 
-      <TouchableOpacity style={styles.imagePicker} onPress={pickImage}>
-        {imageUri
-          ? <Image source={{ uri: imageUri }} style={styles.imagePreview} />
-          : <Text style={styles.imagePlaceholder}>📷 Agregar foto</Text>}
-      </TouchableOpacity>
+      <Animated.View entering={FadeInUp.duration(500).springify().delay(100)}>
+        <TouchableOpacity style={styles.imagePicker} onPress={pickImage} activeOpacity={0.85}>
+          {imageUri
+            ? <Image source={{ uri: imageUri }} style={styles.imagePreview} />
+            : (
+              <View style={styles.imagePlaceholder}>
+                <LottieView
+                  source={require('../../src/assets/lotties/Camera Pop-Up (2).json')}
+                  autoPlay
+                  loop
+                  style={{ width: 80, height: 80 }}
+                />
+                <Text style={styles.imagePlaceholderText}>Agregar foto</Text>
+              </View>
+            )}
+        </TouchableOpacity>
+      </Animated.View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Nombre del producto"
-        value={name}
-        onChangeText={setName}
-        placeholderTextColor="#888"
-      />
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        placeholder="Descripción"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        numberOfLines={3}
-        placeholderTextColor="#888"
-      />
-      {/* Color de texto */}
-      <TextInput
-        style={styles.input}
-        placeholder="Precio"
-        value={price}
-        onChangeText={setPrice}
-        keyboardType="decimal-pad"
-        placeholderTextColor="#888"
-      />
+      <Animated.View entering={FadeInUp.duration(500).springify().delay(200)}>
+        <Text style={styles.label}>NOMBRE DEL PRODUCTO</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Ej. Vestido bordado"
+          value={name}
+          onChangeText={setName}
+          placeholderTextColor="rgba(91,63,73,0.5)"
+        />
+      </Animated.View>
 
-      <TouchableOpacity style={styles.btn} onPress={handleCreate} disabled={loading || uploadingImg}>
-        {loading || uploadingImg
-          ? <ActivityIndicator color="#fff" />
-          : <Text style={styles.btnText}>Crear producto</Text>}
-      </TouchableOpacity>
+      <Animated.View entering={FadeInUp.duration(500).springify().delay(300)}>
+        <Text style={styles.label}>DESCRIPCIÓN</Text>
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          placeholder="Describe tu producto..."
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          numberOfLines={3}
+          placeholderTextColor="rgba(91,63,73,0.5)"
+        />
+      </Animated.View>
+
+      <Animated.View entering={FadeInUp.duration(500).springify().delay(400)}>
+        <Text style={styles.label}>PRECIO</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="$ 0.00"
+          value={price}
+          onChangeText={setPrice}
+          keyboardType="decimal-pad"
+          placeholderTextColor="rgba(91,63,73,0.5)"
+        />
+      </Animated.View>
+
+      <Animated.View entering={FadeInUp.duration(500).springify().delay(500)}>
+        <TouchableOpacity style={styles.btn} onPress={handleCreate} disabled={loading || uploadingImg} activeOpacity={0.85}>
+          {loading || uploadingImg
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={styles.btnText}>Crear producto →</Text>}
+        </TouchableOpacity>
+      </Animated.View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container:       { flexGrow: 1, padding: 24, backgroundColor: '#fff' },
-  title:           { fontSize: 24, fontWeight: '700', marginBottom: 24, color: '#111' },
-  imagePicker:     { width: '100%', height: 180, borderRadius: 14, backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center', marginBottom: 16, overflow: 'hidden' },
-  imagePreview:    { width: '100%', height: '100%', resizeMode: 'cover' },
-  imagePlaceholder:{ fontSize: 16, color: '#888' },
-  input:           { borderWidth: 1, borderColor: '#db2f2f11', borderRadius: 12, padding: 14, marginBottom: 14, fontSize: 15, color: '#111' },
-  textArea:        { minHeight: 80, textAlignVertical: 'top' },
-  btn:             { backgroundColor: '#007AFF', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 8 },
-  btnText:         { color: '#fff', fontWeight: '700', fontSize: 16 },
+  container: {
+    flexGrow: 1, padding: 24,
+    backgroundColor: C.background,
+  },
+  title: {
+    fontSize: 26, fontWeight: '700',
+    color: C.primary, marginBottom: 20,
+    letterSpacing: -0.5,
+  },
+  imagePicker: {
+    width: '100%', height: 180,
+    borderRadius: 14, backgroundColor: C.surface,
+    justifyContent: 'center', alignItems: 'center',
+    marginBottom: 16, overflow: 'hidden',
+    borderWidth: 1, borderColor: C.outlineVariant,
+    borderStyle: 'dashed',
+  },
+  imagePreview: { width: '100%', height: '100%', resizeMode: 'cover' },
+  imagePlaceholder: {
+    justifyContent: 'center', alignItems: 'center',
+  },
+  imagePlaceholderText: {
+    fontSize: 13, color: C.onSurfaceVariant,
+    marginTop: 8, fontWeight: '500',
+  },
+  label: {
+    fontSize: 11, fontWeight: '700', color: C.onSurfaceVariant,
+    letterSpacing: 0.6, marginBottom: 5,
+  },
+  input: {
+    width: '100%', backgroundColor: C.surface,
+    borderWidth: 1, borderColor: C.outline,
+    borderRadius: 10, padding: 14,
+    fontSize: 14, color: C.onSurface, marginBottom: 12,
+  },
+  textArea: { minHeight: 80, textAlignVertical: 'top' },
+  btn: {
+    backgroundColor: C.primary, borderRadius: 12,
+    padding: 16, alignItems: 'center', marginTop: 8,
+  },
+  btnText: { color: C.onPrimary, fontWeight: '700', fontSize: 15 },
 });

@@ -1,4 +1,4 @@
-import { useAuth } from "@features/auth/presentation/hooks/useAuth";
+﻿import { useAuth } from "@features/auth/presentation/hooks/useAuth";
 import { Link } from "expo-router";
 import { useState } from "react";
 import {
@@ -8,6 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Image,
 } from "react-native";
 
 export default function LoginScreen() {
@@ -17,64 +18,215 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bienvenido 👋</Text>
-      {error && <Text style={styles.error}>{error}</Text>}
-      <TextInput
-        style={styles.input}
-        placeholder="Correo"
-        placeholderTextColor="#888"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Contraseña"
-        placeholderTextColor="#888"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => login({ email, password })}
-        disabled={isLoading}
-      >
-        {isLoading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Ingresar</Text>
+      <View style={styles.topGradient} pointerEvents="none" />
+      <View style={styles.card}>
+        <View style={styles.stitchBar} />
+        <View style={styles.brand}>
+          <Image
+            source={require("../../src/assets/images/logo_mafers.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+          <Text style={styles.brandTitle}>{"Mafer's"}</Text>
+          <Text style={styles.brandSub}>Detalles para toda ocasión</Text>
+        </View>
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
         )}
-      </TouchableOpacity>
-      <Link href="/(auth)/register" style={styles.link}>
-        ¿No tienes cuenta? Regístrate
-      </Link>
+        <Text style={styles.label}>Correo Electrónico</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="ejemplo@correo.com"
+          placeholderTextColor="rgba(143,110,121,0.5)"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Contraseña</Text>
+        </View>
+        <TextInput
+          style={styles.input}
+          placeholder="••••••••"
+          placeholderTextColor="rgba(143,110,121,0.5)"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
+        <TouchableOpacity
+          style={[styles.button, isLoading && styles.buttonDisabled]}
+          onPress={() => login({ email, password })}
+          disabled={isLoading}
+          activeOpacity={0.85}
+        >
+          {isLoading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Iniciar Sesión →</Text>
+          )}
+        </TouchableOpacity>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>¿No tienes una cuenta? </Text>
+          <Link href="/(auth)/register" style={styles.link}>
+            Regístrate gratis
+          </Link>
+        </View>
+      </View>
+      <View style={styles.footerNav}>
+        <Text style={styles.footerNavLink}>Soporte</Text>
+        <Text style={styles.footerNavLink}>Términos</Text>
+        <Text style={styles.footerNavLink}>Privacidad</Text>
+      </View>
+      <View style={styles.bottomLine} />
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24 },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 24,
-    textAlign: "center",
+  container: {
+    flex: 1,
+    backgroundColor: "#f9f9ff",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
   },
-  input: {
+  topGradient: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 200,
+    backgroundColor: "rgba(255, 217, 228, 0.35)",
+  },
+  bottomLine: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: "#b3006a",
+  },
+  card: {
+    width: "100%",
+    maxWidth: 420,
+    backgroundColor: "#f9f9ff",
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 12,
+    borderColor: "rgba(227, 189, 200, 0.4)",
+    borderRadius: 24,
+    padding: 28,
+    overflow: "hidden",
+  },
+  stitchBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 4,
+    backgroundColor: "#e3bdc8",
+    opacity: 0.5,
+  },
+  brand: {
+    alignItems: "center",
+    marginBottom: 24,
+    marginTop: 8,
+  },
+  logo: {
+    width: 80,
+    height: 80,
     marginBottom: 12,
   },
-  button: {
-    backgroundColor: "#007AFF",
-    borderRadius: 8,
-    padding: 14,
+  brandTitle: {
+    fontSize: 26,
+    fontWeight: "700",
+    color: "#b3006a",
+    letterSpacing: -0.5,
+    textAlign: "center",
+  },
+  brandSub: {
+    fontSize: 13,
+    color: "#5f5e5e",
+    marginTop: 4,
+  },
+  errorBox: {
+    backgroundColor: "#ffdad6",
+    borderWidth: 1,
+    borderColor: "rgba(186, 26, 26, 0.3)",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  errorText: {
+    color: "#93000a",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#5b3f49",
+    letterSpacing: 0.5,
+    marginBottom: 5,
+  },
+  labelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
-  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  error: { color: "red", marginBottom: 12, textAlign: "center" },
-  link: { marginTop: 16, textAlign: "center", color: "#007AFF" },
+  input: {
+    width: "100%",
+    backgroundColor: "#f9f9ff",
+    borderWidth: 1,
+    borderColor: "#e3bdc8",
+    borderRadius: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: "#151c27",
+    marginBottom: 14,
+  },
+  button: {
+    backgroundColor: "#b3006a",
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+  buttonText: {
+    color: "#ffffff",
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 20,
+    flexWrap: "wrap",
+  },
+  footerText: {
+    color: "#5f5e5e",
+    fontSize: 14,
+  },
+  link: {
+    color: "#b3006a",
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  footerNav: {
+    flexDirection: "row",
+    gap: 20,
+    marginTop: 16,
+  },
+  footerNavLink: {
+    color: "#8f6e79",
+    fontSize: 12,
+  },
 });

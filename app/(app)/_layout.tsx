@@ -8,7 +8,7 @@ export default function AppLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: "#007AFF" },
+        headerStyle: { backgroundColor: "#b3006a" },
         headerTintColor: "#fff",
         headerTitleStyle: { fontWeight: "bold" },
       }}
@@ -16,7 +16,7 @@ export default function AppLayout() {
       <Stack.Screen
         name="index"
         options={{
-          title: "Salas de Chat",
+          headerShown: false,
           headerRight: () => (
             <TouchableOpacity onPress={logout} style={{ marginRight: 4 }}>
               <Text style={{ color: "#fff", fontSize: 14 }}>Salir</Text>
@@ -24,13 +24,11 @@ export default function AppLayout() {
           ),
         }}
       />
-      <Stack.Screen name="chat/[roomId]" options={{ title: "Chat" }} />
+      <Stack.Screen name="chat/[roomId]" options={{ headerShown: false }} />
       <Stack.Screen name="general-chat" options={{ headerShown: false }} />
-      <Stack.Screen name="create-product" options={{ title: "Crear Producto" }} />
-      <Stack.Screen name="product/[id]" options={{ title: "Detalle del Producto" }} />
-      <Stack.Screen name="sellers" options={{ title: "Vendedores" }} />
+      <Stack.Screen name="create-product" options={{ headerShown: false }} />
+      <Stack.Screen name="product/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="sellers" options={{ headerShown: false }} />
     </Stack>
   );
 }
-
-

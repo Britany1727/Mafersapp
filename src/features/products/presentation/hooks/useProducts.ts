@@ -6,10 +6,10 @@ const productRepo     = new SupabaseProductRepository();
 const getProductsCase = new GetProductsUseCase(productRepo);
 
 export function useProducts() {
-  const { data: products = [], isLoading } = useQuery({
+  const { data: products = [], isLoading, error } = useQuery({
     queryKey: ['products'],
     queryFn:  () => getProductsCase.execute(),
     staleTime: 1000 * 60 * 5,
   });
-  return { products, isLoading };
+  return { products, isLoading, error };
 }
